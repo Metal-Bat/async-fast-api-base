@@ -206,6 +206,7 @@ run = "docker compose run --rm backend bash"
 
 [tasks.clean]
 description = "Remove caches and temporary files"
+shell = "bash -c"
 run = """
 find . -type d -name '__pycache__' -exec rm -rf {} +
 find . -type d -name '.pytest_cache' -exec rm -rf {} +
