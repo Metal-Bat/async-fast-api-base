@@ -1,11 +1,13 @@
 """Paired verification checks DTO meaning even when operation identifiers stay fixed."""
 
 import json
+import subprocess
 from copy import deepcopy
+from hashlib import sha256
 from typing import Any
 
 import pytest
-from scripts.verify_release_pair import assert_contract_equal
+from scripts.verify_release_pair import assert_contract_equal, consumer_source_identity
 
 
 def test_unchanged_operation_id_does_not_hide_incompatible_dto():
@@ -38,3 +40,16 @@ def test_new_producer_source_file_invalidates_frozen_manifest(tmp_path, monkeypa
     (tmp_path / "src/new_contract.py").write_text("value = 1\n")
     with pytest.raises(ValueError, match="Producer source changed"):
         verify_release_pair.verify_pair(tmp_path / "absent-peer")
+
+
+def test_consumer_link_is_identified_by_its_target_path(tmp_path):
+    subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)
+    (tmp_path / "skills").mkdir()
+    (tmp_path / "skills/one.md").write_text("content")
+    (tmp_path / "link").symlink_to("skills")
+    tree = [
+        ["link", sha256(b"skills").hexdigest()],
+        ["skills/one.md", sha256(b"content").hexdigest()],
+    ]
+    expected = sha256(json.dumps(tree, separators=(",", ":")).encode()).hexdigest()
+    assert consumer_source_identity(tmp_path) == expected

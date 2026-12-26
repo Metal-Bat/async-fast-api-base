@@ -27,7 +27,9 @@ def consumer_source_identity(frontend: Path) -> str:
             continue
         path = frontend / name
         if path.is_symlink():
-            raise ValueError("Compare consumer source symlink before attesting")
+            # The frontend gate identifies a link by its target path, like Git.
+            tree.append([name, sha256(str(path.readlink()).encode()).hexdigest()])
+            continue
         tree.append([name, sha256(path.read_bytes()).hexdigest() if path.is_file() else "deleted"])
     return sha256(json.dumps(tree, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
