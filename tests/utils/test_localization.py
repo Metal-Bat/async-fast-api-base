@@ -2,9 +2,10 @@
 
 from pathlib import Path
 
+import pytest
 from babel.messages.pofile import read_po
 
-from core.i18n import _, get_translations, resolve_language, use_language
+from core.i18n import SUPPORTED_LANGUAGES, _, get_translations, resolve_language, use_language
 from utils.errors import AuthError, CommonError, InfrastructureError, MediaError
 from utils.localization import localize_error
 
@@ -49,3 +50,11 @@ def test_gettext_shorthand_uses_request_local_language() -> None:
     with use_language("fa"):
         assert _("Resource not found.") == "مورد درخواستی یافت نشد."
     assert _("Resource not found.") == "Resource not found."
+
+
+@pytest.mark.parametrize("language", SUPPORTED_LANGUAGES)
+def test_catalog_is_compiled_by_the_standard_build(language):
+    """Babel silently skips a whole catalog whose header is marked fuzzy."""
+    path = Path("src/locales") / language / "LC_MESSAGES/messages.po"
+    with path.open("rb") as stream:
+        assert not read_po(stream, locale=language).fuzzy
