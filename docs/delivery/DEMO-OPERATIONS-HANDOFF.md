@@ -47,6 +47,8 @@ frontend URL redirects there). Private peers need an owner-provisioned read-only
 Provisioning refuses local/self-hosted runners, mutable refs and existing environment
 files. Only sanitized summary JSON is uploaded; raw logs, credentials, accounts,
 private references and business responses remain private. **No hosted run is attested.**
+The frontend steps follow its own hosted check: pnpm, pinned Playwright browsers and Firefox.
+The backend step compiles the gettext catalogs, which Git ignores.
 Publishing a reviewed pair/workflow and obtaining an actual run are separate actions.
 
 ## Restore and support

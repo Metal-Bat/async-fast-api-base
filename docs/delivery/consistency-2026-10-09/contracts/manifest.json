@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "backend_head": "4a5ec27f9f14eba7ad7fd7bbfa5280a7ed77d272",
+  "backend_head": "8f40c2dbf07b64c2be0f53f8440f7367fbfed4b1",
   "backend_worktree": "uncommitted; exact source identity recorded below and by final gate",
   "migration_chain": [
     "0001_schema",
@@ -74,7 +74,7 @@
   "verification": "Snapshots are not peer/browser acceptance; see the current gate evidence and operational handoff.",
   "authority": "current-producer",
   "historical_snapshot": "docs/delivery/wave-four/manifest.json",
-  "source_sha256": "3f4045f6312f043b6bebba8beb589d7f6a82b060fd3df39a7200853b7567850e",
+  "source_sha256": "b38dffe97ad6be9ca291b528b470f600f0ec68f2ce585a44fe84ff3909d187d9",
   "source_files": {
     "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/apps/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -522,7 +522,7 @@
     "src/utils/select.py": "fb50d1441b6803bcab9352233b66aab0f0875ebc5fa93016dfe737d1445acedd",
     "src/utils/sql_logging.py": "44ef18f187ffffa233aa3229d15043d934fa0b98089f3766a3edbea2112a03df",
     "src/apps/notifications/data/application_map.json": "7decee567d3ef5d36ede9246051f82397cf4352ec3bd98f29522c6fe2ac31921",
-    "src/locales/ar/LC_MESSAGES/messages.po": "e26119cfaf5d6cece25fe1ebf720f67436d3021d30e7ab7315b320b74a10ae93",
+    "src/locales/ar/LC_MESSAGES/messages.po": "6cece7f8a4ed0ebff50931ddbfaea2e6c869033bc2c8c5b7b7abf893c055bc32",
     "src/locales/en/LC_MESSAGES/messages.po": "4afbf033e96d2980c99e0f00b1640272d7f2fc419b5fa6b2c0f6d8fdda5598e6",
     "src/locales/fa/LC_MESSAGES/messages.po": "aa06fefbd6ef744fbf5eee8f7fc8fa018e6a0c0242a3a478a971ffc9b51790e1",
     "scripts/bootstrap_application.py": "1d4cefb9c47fe7148458c912d5d52dcfbc9f975574c157bf66f28c1ffc48a7ce",
@@ -552,12 +552,12 @@
     "scripts/seed_studio_browser.py": "23876c47713b06db59dfa27e3417fa1eb5d0532e10851413494b6d6719371cb9",
     "scripts/summarize_peer_gate.py": "466a0d2eedf51a6985c4b132c7fec46e0ff9919070f455f8008dd11551633515",
     "scripts/transfer_services.py": "cc401b5214714395aa0d9df6a1d897048bdaa908c92b74f395ad44ff6fe95043",
-    "scripts/verify_release_pair.py": "73312ff3bf9ba2cafdbf98226de347fcd85ba2409ca811531f424f8f2162e391",
-    ".github/workflows/paired-delivery.yml": "633af5f3c88f61b878dbcf4980e58b47d439a64fa255fad0a6f9d35e137ce463",
+    "scripts/verify_release_pair.py": "127f892b8edd982bd4996de742830f77947e407a1a5a16da4dfd4af8b5f372aa",
+    ".github/workflows/paired-delivery.yml": "87a5c9737501c8e6e343a4057257750c60d87cdf693d0706e9549fb524971fa4",
     "tests/fixtures/scenarios/purchase-request-v1.json": "c4e40960c6518f581cf18596f1ff3b4f21d1d301a6ca4a3353924382a80bc8a2",
     "pyproject.toml": "c59416218ea425f08635ddd02a3278d64344b7652a121ff3b0cced34dee93906",
     "uv.lock": "e1408c8331d6c65d30d19a48a8c6a89617e468176f810b1ae42cdef6edba3141",
-    ".mise.toml": "30e169388e7cc8ce1c5a27af37ca2e1c0ecb25bf30b5ca2f98a2af5e23c6f051",
+    ".mise.toml": "e4e37ede74227fc785efe52341a180d80a8b92239993df61d73dd72a9dfcba04",
     "compose/backend/Dockerfile": "9d8aa4347e0f171fdc16cad9cb8f7aa65d566ab9325b8c085c4dd7f4b9962da3",
     "docker-compose.yml": "1dd95e2eb05b6749ba2b310b0cddb9de8a5c3b384dafdec13a1b31f146735192"
   }

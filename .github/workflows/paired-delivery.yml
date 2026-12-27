@@ -18,7 +18,8 @@ concurrency:
 jobs:
   paired:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # The complete frontend and backend gates each take about 40 minutes.
+    timeout-minutes: 180
     env:
       PEER_SHA: ${{ inputs.peer_sha }}
       PYTHONPATH: src:.
@@ -45,23 +46,37 @@ jobs:
         with:
           version: 2026.10.4
           working_directory: frontend
+          install_args: node pnpm
       - name: Install locked dependencies
         shell: bash
         run: |
           cd "$GITHUB_WORKSPACE/backend"
           uv sync --locked
+          # Compiled gettext catalogs are ignored by Git but required at runtime.
+          mise run i18n-compile
           cd "$GITHUB_WORKSPACE/frontend"
-          npm ci
+          mise run install
+      - name: Install matching Playwright browsers
+        working-directory: frontend
+        run: mise exec -- env PLAYWRIGHT_BROWSERS_PATH=./node_modules/.cache/playwright pnpm exec playwright install --with-deps chromium firefox
       - name: Verify actual consumer intake and full frontend gate
         working-directory: frontend
-        run: mise run check
+        env:
+          CI: "true"
+          NG_CLI_ANALYTICS: "false"
+          BROWSER_ENGINE: firefox
+        shell: bash
+        run: |
+          FIREFOX_BINARY="$(ls "$PWD"/node_modules/.cache/playwright/firefox-*/firefox/firefox)"
+          export FIREFOX_BINARY
+          mise run check
       - name: Retain sanitized actual frontend gate evidence
         if: always()
         working-directory: backend
         run: uv run python -m scripts.summarize_peer_gate --source ../frontend/artifacts/check/manifest.json --report ../sanitized/frontend-gate.json
       - name: Prove frontend warning and failure gates
         working-directory: frontend
-        run: npm run ci:gates
+        run: mise exec -- pnpm run ci:gates
       - name: Run unchanged backend gate on owned hosted services
         working-directory: backend
         shell: bash
