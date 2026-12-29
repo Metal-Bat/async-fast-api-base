@@ -29,22 +29,81 @@ Work the sessions in this order. Inside a session, work the tasks top to bottom.
 | 1 | Parallel branches and failures | APP-BE-039, 040, 041 | Nothing | One branch can fail, be retried or be cancelled without losing the others |
 | 2 | API call step: define and run | APP-BE-042, 043, 044 | Session 1 | A published workflow calls an approved API and uses its response in the next step |
 | 3 | API call step: record, test and recover | APP-BE-045, 046, 047 | Session 2 | An operator can see why a call failed and safely continue the case |
-| 4 | Deadlines, callbacks and events | APP-BE-048, 049, 050, 051 | Session 1; 050 also needs session 2 | A late task takes its own route and a slow API can answer hours later |
+| 4 | Deadlines, callbacks and events | APP-BE-048, 049, 051, 050 | Session 1; 050 also needs session 2 | A late task takes its own route and a slow API can answer hours later |
 | 5 | Ways to start a process | APP-BE-052, 053 | 053 needs APP-BE-050 | A schedule or webhook starts a case |
-| 6 | More workflow steps | APP-BE-054, 055, 056 | Session 1 | Authors can repeat work for each item and wait for a business date |
-| 7 | Production deployment | APP-BE-057, 058 | Nothing; finish before real users | A clean server runs the stack and reports trouble |
-| 8 | Safe access for workflow designers | APP-BE-059, 060, 061 | Sessions 1 to 4 | A non-developer drafts, tests and hands over a workflow |
+| 6 | More workflow steps | APP-BE-056, 054, 055 | Session 1; 055 also needs 048 | Authors can repeat work for each item and wait for a business date |
+| 7 | Production deployment | APP-BE-057, 058 | 058 needs session 1; finish before real users | A clean server runs the stack and reports trouble |
+| 8 | Safe access for workflow designers | APP-BE-061, 059, 060 | Sessions 1 to 4 | A non-developer drafts, tests and hands over a workflow |
 | 9 | BPMN | APP-BE-062, 063 | Sessions 4 and 6 | A supported BPMN file imports and runs |
 | 10 | Release proof (existing) | APP-BE-031, 032 | Hosted run and owner acceptance | See the tasks |
 | 11 | Private assistant (existing) | APP-BE-033 to 038 | See the tasks | See the tasks |
 
-Session 7 is independent and can move earlier. APP-BE-064 is an idea that needs an owner
+APP-BE-057 is independent, so session 7 can start earlier; APP-BE-058 needs session 1. APP-BE-064 is an idea that needs an owner
 answer before session 7, because it changes the schema of every business table.
 
 Gap evidence in sessions 1 to 6 comes from reading commit `d99d63a`, not from running it.
 Start each fix with a failing test.
 
+## How to work a session
+
+Dependency path. An arrow means "finish the left side first".
+
+```text
+Session 1 ──> Session 2 ──> Session 3
+    │             │
+    ├─────────────┴──> Session 4 ──> Session 5 (webhook start)
+    ├──> Session 6 (business dates also need 048) ──┐
+    │                      Session 4 ──────────────┴──> Session 9
+    └──> Session 8 (test runs also need 044 and 049)
+
+Independent: Session 7 (057), and tasks 051, 052, 056, 059
+```
+
+Follow the same loop for every task:
+
+1. **Select.** Take the first task in the session whose `Depends-On` tasks are done. Set it
+   to `IN_PROGRESS`. If it needs an owner answer, ask before writing code.
+2. **Confirm.** Read the code named in the task. If the gap is already fixed or described
+   wrongly, correct the task first.
+3. **Prove.** Write the smallest failing test. Use real PostgreSQL for locks, races and
+   transactions, and a real local HTTP server for API calls.
+4. **Decide the rule.** Write one line for each: allowed states, who may do it, what happens
+   on a repeat, and what happens after a crash. These four lines are the design.
+5. **Build inward to outward.** Domain rule, then application service, database migration,
+   route and OpenAPI, then worker. Add a new forward migration; never edit an applied one.
+6. **Check old work.** Published workflow versions and running cases must behave as before.
+7. **Verify.** Run the focused tests, then `mise run check`. Record real results, including skips.
+8. **Close.** Write `docs/changes/TASK-ID.md`, link it, set the task to `DONE`, and unblock
+   the tasks that waited for it.
+
+Rules that keep a session finishable:
+
+- One branch per task. Merge it before starting the next task.
+- Record new findings as separate tasks. Do not grow the current one.
+- If a session runs out of time, stop after a closed task, never between two.
+- A session is finished when its "Finished when" sentence is shown by one end-to-end test.
+
+To start a session, use this prompt:
+
+```text
+Work on Session N in BACKLOG.md. Follow "How to work a session" and AGENTS.md.
+Do the tasks in order, one branch per task, starting with a failing test.
+Stop and ask me if a task needs an owner decision.
+```
+
 # Session 1 — Parallel branches and failures
+
+Logic: a failure belongs to one step. The case status is worked out from its branches.
+
+1. 039: load the exact execution and its token by ID, lock the process first, then stop using
+   `current()` in the timeout and failed-wait paths.
+2. 040: separate "this branch has an incident" from "this case failed". Then change `retry`
+   to target an execution.
+3. 041: collect all descendants, lock them parent first, then reuse `_cancel_all` for each.
+
+Start in `processes/application/service.py`, `processes/domain/state.py` and
+`tests/integration/test_processes.py`. Session proof: two branches, one fails, the other
+completes, the failed one is retried and the case finishes.
 
 ## APP-BE-039 — Address one exact branch when a wait times out or fails
 
@@ -131,6 +190,21 @@ A parent case can always be cancelled.
 - Tests cover two nesting levels and a parallel branch beside the child.
 
 # Session 2 — API call step: define and run
+
+Logic: the administrator defines what may be called, the author chooses it and maps data, and
+the worker executes it. No layer can widen the one before it.
+
+1. 042: settle the three owner questions. Do not write the client before this.
+2. 043: build the operation model and its validation without any network code.
+3. 044: build the HTTP client alone against a local test server. Then connect it to the
+   attempt and outbox path, and last add outcomes and routes.
+
+Order inside one call: load the pinned version, build and check the request, wait for the
+rate limit, send, classify the answer, then either retry or finish the step.
+
+Start in `integrations/`, `step_types/application/`, `processes/application/automation.py`
+and `tests/apps/integrations/`. Session proof: form, API call, decision on the response,
+human task.
 
 ## APP-BE-042 — Record the decision and safety rules for user-configured API calls
 
@@ -240,6 +314,17 @@ Authors place an `API_CALL` step anywhere, map case data into it, and route on i
 
 # Session 3 — API call step: record, test and recover
 
+Logic: write before sending and finish after, so there is always evidence. Everything an
+operator does reads from that record.
+
+1. 045: masking first, with its own tests. Then storage, then cleanup.
+2. 046: reuse the step's client. A separate test client would hide real problems.
+3. 047: search and timeline first, then the recovery actions, then alerts.
+
+Start in `integrations/data/`, `processes/application/timeline.py` and
+`processes/application/recovery.py`. Session proof: an API fails, an operator finds the
+call, fixes the cause and retries, and the case finishes.
+
 ## APP-BE-045 — Store every API attempt with secrets masked
 
 Priority: P0
@@ -317,6 +402,18 @@ An operator can go from a stuck case to the failed call and continue safely.
 
 # Session 4 — Deadlines, callbacks and events
 
+Logic: every wait ends in exactly one way: answered, late or cancelled. The first one to lock
+the execution wins, and the others change nothing.
+
+1. 048: store the deadline with the task, and let the existing timer loop deliver it.
+2. 049: turn the timeout into an outcome that follows a transition.
+3. 051: keep early events. Callbacks need this.
+4. 050: add callback and polling on top of the three pieces above.
+
+Start in `processes/application/waits.py`, `work_items/application/service.py` and
+`tests/apps/processes/test_waits.py`. Session proof: a slow API never answers and the case
+takes its late route.
+
 ## APP-BE-048 — Act on step deadlines automatically
 
 Priority: P0
@@ -369,29 +466,6 @@ Authors can model "if nobody answers in two days, go to the manager".
 - Validation reports a timeout route on a step without a time limit.
 - Published versions keep their existing behavior and checksum.
 
-## APP-BE-050 — Continue when a slow API answers later
-
-Priority: P1
-Status: BLOCKED by APP-BE-044 and APP-BE-048
-Area: processes/application, integrations/presentation
-Depends-On: APP-BE-044, APP-BE-048
-Related: APP-BE-051, APP-BE-053
-Change-Record: None
-
-### Goal
-
-Support APIs that accept work now and return the result by callback or status check.
-
-### Acceptance Criteria
-
-- `API_CALL` can wait for a callback, or poll a second read operation until a condition is
-  true, a limit is reached or the deadline passes.
-- Each callback address belongs to one step, expires, and cannot be guessed or reused.
-- Callbacks verify a configured signature with a replay window. Bodies are size-limited and
-  checked against the output schema before the case continues.
-- A callback that arrives before the first response is saved is not lost.
-- Duplicate, late and forged callbacks have tests and leave safe evidence.
-
 ## APP-BE-051 — Keep events that arrive before the case is waiting
 
 Priority: P1
@@ -416,7 +490,39 @@ An event is not lost because it arrived a moment too early.
 - Raw correlation keys are still never stored. Expired events are removed.
 - Arrival and wait registration at the same moment never lose or duplicate the event.
 
+## APP-BE-050 — Continue when a slow API answers later
+
+Priority: P1
+Status: BLOCKED by APP-BE-044, APP-BE-048 and APP-BE-051
+Area: processes/application, integrations/presentation
+Depends-On: APP-BE-044, APP-BE-048, APP-BE-051
+Related: APP-BE-053
+Change-Record: None
+
+### Goal
+
+Support APIs that accept work now and return the result by callback or status check.
+
+### Acceptance Criteria
+
+- `API_CALL` can wait for a callback, or poll a second read operation until a condition is
+  true, a limit is reached or the deadline passes.
+- Each callback address belongs to one step, expires, and cannot be guessed or reused.
+- Callbacks verify a configured signature with a replay window. Bodies are size-limited and
+  checked against the output schema before the case continues.
+- A callback that arrives before the first response is saved is not lost.
+- Duplicate, late and forged callbacks have tests and leave safe evidence.
+
 # Session 5 — Ways to start a process
+
+Logic: every trigger creates a normal business request and then submits it. There is one way
+into the engine, so permissions, forms and history keep working.
+
+1. 052: schedule first, because it has no outside input.
+2. 053: webhook second, reusing the callback checks from 050.
+
+Start in `requests/application/service.py` and `tests/integration/test_requests.py`. Session
+proof: the same webhook sent twice creates one case.
 
 ## APP-BE-052 — Start a case on a schedule
 
@@ -466,6 +572,41 @@ Another system can start a workflow without a person filling in a form.
 
 # Session 6 — More workflow steps
 
+Logic: a new step is a new versioned contract. It never changes how an existing version runs.
+
+1. 056: smallest task, and it adds the test that protects the other two.
+2. 054: build "in order" first, then "parallel", then early finish.
+3. 055: build the date calculation as a pure function, then the timer version.
+
+Start in `step_types/application/registry.py`, `processes/application/subprocess.py` and
+`tests/integration/test_step_types.py`. Session proof: three reviewers from a list, two
+approve and the case continues.
+
+## APP-BE-056 — Implement or withdraw the FUNCTION step
+
+Priority: P1
+Status: READY
+Area: step_types, processes/application
+Depends-On: None
+Related: APP-BE-059
+Change-Record: None
+
+### Goal
+
+Every step offered to an author can run.
+
+### Context
+
+- `FUNCTION` is in the built-in registry and required seed data, but `_invoke` has no branch
+  for it and raises "has no runtime adapter".
+- Trusted Python step extensions already cover custom code, so withdrawal is the simpler choice.
+
+### Acceptance Criteria
+
+- `FUNCTION` either runs registered functions by key, or cannot be selected or published.
+- A test checks that every selectable step type has a runtime implementation.
+- Existing published versions that contain it remain readable.
+
 ## APP-BE-054 — Repeat work for each item in a list
 
 Priority: P1
@@ -506,32 +647,15 @@ Timers follow business dates, not only a number of seconds.
 - Working days use a named calendar with a time zone and holidays. The calendar version is pinned.
 - A date in the past follows an explicit rule. The current `TIMER` version is unchanged.
 
-## APP-BE-056 — Implement or withdraw the FUNCTION step
-
-Priority: P1
-Status: READY
-Area: step_types, processes/application
-Depends-On: None
-Related: APP-BE-059
-Change-Record: None
-
-### Goal
-
-Every step offered to an author can run.
-
-### Context
-
-- `FUNCTION` is in the built-in registry and required seed data, but `_invoke` has no branch
-  for it and raises "has no runtime adapter".
-- Trusted Python step extensions already cover custom code, so withdrawal is the simpler choice.
-
-### Acceptance Criteria
-
-- `FUNCTION` either runs registered functions by key, or cannot be selected or published.
-- A test checks that every selectable step type has a runtime implementation.
-- Existing published versions that contain it remain readable.
-
 # Session 7 — Production deployment
+
+Logic: prove recovery before proving speed. An installation that cannot be restored is not ready.
+
+1. 057: production command and image, then the Compose profile, then backup and restore.
+2. 058: metrics first, then alert rules, then stop each service on purpose.
+
+Start in `compose/`, `docker-compose.yml` and `tests/integration/test_runtime_image.py`.
+Session proof: restore on a clean server and finish a waiting case.
 
 ## APP-BE-057 — Provide a production image and Compose profile
 
@@ -584,6 +708,46 @@ Operators learn about stuck cases and stopped workers from an alert.
 
 # Session 8 — Safe access for workflow designers
 
+Logic: a designer can change drafts, a publisher can change what is live, and an operator can
+change running cases. No role gets another's power by accident.
+
+1. 061: get the owner's answer first, because it affects who should publish.
+2. 059: split the permissions and migrate existing holders.
+3. 060: add the test run with all outside effects replaced.
+
+Start in `users/application/authorization.py`, `workflows/presentation/routes.py` and
+`designer/`. Session proof: a designer tests a draft but cannot publish it.
+
+## APP-BE-061 — Decide which identity automated steps use
+
+Priority: P1
+Status: CONFLICT
+Area: processes/application, users, integrations
+Depends-On: None
+Related: APP-BE-059
+Change-Record: None
+
+### Goal
+
+Workflows keep running when the person who published them leaves.
+
+### Context
+
+- Automated steps run as `published_by_user_id`. If that user is removed, background
+  extension steps stop with "no execution principal".
+- CONFLICTS with decision D04 (2026-10-10), which keeps publisher-bound authority and
+  allows "no new service principal". That is safe for one dedicated demo publisher. It
+  becomes an outage risk once many people publish.
+- Decision required from the owner:
+  1. Keep D04, and require a dedicated publishing account in production; or
+  2. Replace D04 for new workflow versions with a limited service identity per workflow.
+
+### Acceptance Criteria
+
+- The owner's exact answer is recorded in `docs/delivery/approved-decisions.json`.
+- Removing a user first lists the live workflows and waiting cases that depend on them.
+- No option silently substitutes another user's authority.
+
 ## APP-BE-059 — Separate designing, publishing and operating
 
 Priority: P1
@@ -628,37 +792,16 @@ Authors can see where a case would go before publishing.
 - The author can choose each human outcome, trigger a timeout and simulate an API failure.
 - Test runs are kept apart from real cases, reports and work lists, and expire.
 
-## APP-BE-061 — Decide which identity automated steps use
-
-Priority: P1
-Status: CONFLICT
-Area: processes/application, users, integrations
-Depends-On: None
-Related: APP-BE-059
-Change-Record: None
-
-### Goal
-
-Workflows keep running when the person who published them leaves.
-
-### Context
-
-- Automated steps run as `published_by_user_id`. If that user is removed, background
-  extension steps stop with "no execution principal".
-- CONFLICTS with decision D04 (2026-10-10), which keeps publisher-bound authority and
-  allows "no new service principal". That is safe for one dedicated demo publisher. It
-  becomes an outage risk once many people publish.
-- Decision required from the owner:
-  1. Keep D04, and require a dedicated publishing account in production; or
-  2. Replace D04 for new workflow versions with a limited service identity per workflow.
-
-### Acceptance Criteria
-
-- The owner's exact answer is recorded in `docs/delivery/approved-decisions.json`.
-- Removing a user first lists the live workflows and waiting cases that depend on them.
-- No option silently substitutes another user's authority.
-
 # Session 9 — BPMN
+
+Logic: BPMN is another way to write the existing graph, not another engine.
+
+1. 062: parse and reject first, then compile one element family at a time, each with a file
+   that must pass and a file that must fail.
+2. 063: add editor endpoints only after import is stable.
+
+Start in `workflows/application/validation.py` and `workflows/domain/`. Session proof: an
+imported diagram produces the same result as the same workflow built on the board.
 
 ## APP-BE-062 — Import a supported BPMN subset
 
