@@ -48,7 +48,7 @@ name: str = Field(
 
 ## Cross-layer software consistency and repair work
 
-For cross-layer consistency and affected APP work, read `BACKLOG.md` and the current approved decisions. Follow `.agents/skills/contract-consistency/SKILL.md` in addition to existing skills.
+For cross-layer consistency and affected APP work, read `BACKLOG.md`, the session file in `docs/backlog/` that holds the task, and the current approved decisions. Follow `.agents/skills/contract-consistency/SKILL.md` in addition to existing skills.
 
 - Reuse current implementations and preserve existing APP/assistant IDs. Completed planning history belongs in Git, not duplicate backlogs. The new CONS tasks own only cross-cutting consistency checks; concrete feature repairs remain with their actual APP owner.
 - Follow the software design contract and repair register in `docs/delivery/consistency-2026-10-09/`. Private entities, public DTOs and UI models share meaning through explicit mappings; they are not required to be the same class or expose identical fields.

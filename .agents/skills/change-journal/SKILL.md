@@ -11,7 +11,7 @@ Explain the completed system change for future developers. Do not copy or paraph
 
 Create a detailed change record when any of these applies:
 
-- A `BACKLOG.md` task is being marked `DONE`.
+- A `BACKLOG.md` task is being closed.
 - Module interfaces, architecture seams, or dependency direction changed.
 - A FastAPI route, DTO wire contract, authentication rule, authorization rule, or public error changed.
 - A SQLModel entity, PostgreSQL schema, index, constraint, data migration, or Alembic behavior changed.

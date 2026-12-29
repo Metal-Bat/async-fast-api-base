@@ -5,33 +5,39 @@ description: Maintain and execute this Python project's repository-aware enginee
 
 # Smart Backlog
 
-Treat `BACKLOG.md` as the project's engineering memory. Treat the repository state as the source of truth.
+Treat `BACKLOG.md` as the board and `docs/backlog/` as the task details. The board owns order,
+status, priority and owner questions. Each session file owns goals, context and acceptance criteria. Treat the repository state as the source of truth.
 
 ## Mandatory preparation
 
 Before adding, changing, selecting, starting, or completing a backlog task:
 
-1. Read all of `BACKLOG.md`. If it does not exist, create it only when there is a concrete task to record.
+1. Read `BACKLOG.md`, then only the session file that holds the task. Open another session file only
+   for a dependency or a suspected duplicate.
 2. Follow the repository's `AGENTS.md`, including graphify discovery and update requirements.
 3. Inspect the relevant Python packages, public interfaces, SQLModel entities, Alembic migrations, FastAPI routes and DTOs, tests, infrastructure, and `pyproject.toml` dependencies.
-4. Search task titles, IDs, goals, and acceptance criteria for duplicates or overlap.
+4. Search `BACKLOG.md` and `docs/backlog/` for duplicates or overlap.
 5. Determine dependencies, conflicts, superseded work, and the current architecture direction.
 
 Do not add a duplicate. Update the existing task when its intended outcome matches.
 
 ## Task contract
 
-Use stable IDs and this structure:
+Add one row to the right session table in `BACKLOG.md`:
+
+```text
+| ID | Task | Priority (P0/P1/P2/P3/IDEA) | Status | Waits for |
+```
+
+Status is `READY`, `IN_PROGRESS`, `BLOCKED`, `OWNER` or `CONFLICT`. Add owner decisions to the
+"Owner answers needed" table. Put the details in the session file with a stable ID and this structure:
 
 ```yaml
 ## TASK-ID — Title
 
-Priority: P0/P1/P2/P3/IDEA
-Status: READY/BLOCKED/CONFLICT/IN_PROGRESS/DONE
 Area:
 Depends-On:
 Related:
-Change-Record:
 
 ### Goal
 
@@ -42,7 +48,8 @@ Change-Record:
 
 - Keep IDs stable after creation. Never reuse a removed or completed ID.
 - Use `None` for an empty `Depends-On` or `Related` field.
-- Use `None` for `Change-Record` until completion; a DONE task must reference `docs/changes/TASK-ID.md`.
+- Never write status or priority in a session file. Two copies drift apart.
+- Keep a session small enough to finish in one sitting, with one end-to-end result.
 - In `Depends-On` and `Related`, reference task IDs and label non-dependency relationships as `BLOCKS`, `ENABLES`, `RELATED`, `CONFLICTS`, or `SUPERSEDES` in `Context`.
 - Write acceptance criteria as observable outcomes. Include relevant tests, migrations, API behavior, compatibility, and operational checks; do not prescribe implementation details unless they are a required contract.
 - Keep `Context` concise but preserve decisions, constraints, rejected incompatible directions, and evidence a future implementer would otherwise need to rediscover.
@@ -86,7 +93,7 @@ Do not silently choose between incompatible directions. A task waiting only on a
 When starting a task:
 
 1. Revalidate it against the repository and all READY or IN_PROGRESS tasks.
-2. Confirm its dependencies are DONE or already satisfied by the implementation.
+2. Confirm its dependencies are closed or already satisfied by the implementation.
 3. Set it to `IN_PROGRESS` before making substantive changes.
 4. Keep discoveries separated:
    - Required for the current acceptance criteria: implement now.
@@ -98,29 +105,31 @@ Do not expand an active task merely because nearby improvements exist.
 
 ## Completion workflow
 
-Before setting a task to `DONE`:
+Before closing a task:
 
 1. Verify every acceptance criterion against the repository state.
 2. Run the focused tests and applicable project checks. For this repository, normally include Ruff, `ty`, and pre-commit when the affected scope warrants them.
 3. Run integration tests when the behavior crosses PostgreSQL, Redis, S3, Celery, or other Compose services.
 4. Apply and verify any required Alembic migration using the repository's migration workflow.
-5. Use the mandatory `change-journal` skill to create `docs/changes/TASK-ID.md` from final repository evidence and add its path to `Change-Record`.
-6. Add concise completion notes under `Context`, including the implementation location, verification performed, and any material limitation.
-7. Set the task to `DONE` only after the implementation, required verification, change record, and backlog link are complete.
-8. Recalculate relationships across the backlog: enabled, newly blocked, obsolete, conflicting, or superseded tasks.
+5. Use the mandatory `change-journal` skill to create `docs/changes/TASK-ID.md` from final repository evidence.
+6. Put the implementation location, verification performed and any material limitation in that record.
+7. Only then remove the task from the board and its session file. Delete a session file and its board
+   section when its last task closes. Never reuse the ID.
+8. Set tasks that waited for it to `READY`, update the **Next task** line, and correct obsolete or
+   conflicting tasks.
 9. Run the required graphify update after code changes.
 
-Do not mark a task DONE because work was attempted, checks were skipped, or the implementation is only partially usable.
+Do not close a task because work was attempted, checks were skipped, or the implementation is only partially usable.
 
 ## Selecting work
 
 For `work on backlog`, `next task`, or `continue` while backlog work is active:
 
-1. Review every READY task and relevant BLOCKED/CONFLICT task.
+1. Start with the **Next task** line and the current session. Look wider only if it cannot proceed.
 2. Build the dependency order.
 3. Exclude obsolete, conflicting, and unsatisfied tasks.
 4. Prefer work that resolves correctness risk or unblocks aligned foundations.
-5. Select one coherent task and explain the dependency reason briefly before implementation.
+5. Select one coherent task from the current session and explain the dependency reason briefly before implementation.
 
 Never select the first task solely because of file order or priority label.
 
