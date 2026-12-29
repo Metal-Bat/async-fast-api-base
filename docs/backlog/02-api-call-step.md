@@ -84,7 +84,7 @@ An administrator describes an API once, and every workflow can reuse it.
 ## APP-BE-044 — Run an API call in the middle of a process
 
 Area: step_types, processes/application, integrations/application
-Depends-On: APP-BE-040, APP-BE-043
+Depends-On: APP-BE-040, APP-BE-043, APP-BE-067
 Related: APP-BE-045, APP-BE-050
 
 ### Goal

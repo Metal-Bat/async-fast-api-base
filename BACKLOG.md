@@ -31,6 +31,19 @@ Result: One branch can fail, be retried or be cancelled without losing the other
 | 040 | Hold a failed step as an incident instead of failing the whole case | P0 | BLOCKED | 039 |
 | 041 | Cancel a case together with its running child workflows | P0 | BLOCKED | 040 |
 
+### UX session: Clear screens for ordinary users
+
+Result: Two people who are not developers complete a task and publish a workflow without help. [Details](docs/backlog/ux-clear-screens.md)
+
+| ID | Task | Priority | Status | Waits for |
+| --- | --- | --- | --- | --- |
+| 065 | Give every task and request a meaningful name | P0 | READY | - |
+| 066 | Put the form first on request and task pages | P0 | READY | - |
+| 067 | Use plain language in the workflow designer | P0 | READY | - |
+| 068 | Go live with Save and Publish only | P1 | BLOCKED | 067 |
+| 069 | Simplify list pages | P1 | BLOCKED | 065 |
+| 070 | Fix small display problems | P2 | READY | - |
+
 ### Session 2: API call step: define and run
 
 Result: A workflow calls an approved API and uses the response in the next step. [Details](docs/backlog/02-api-call-step.md)
@@ -39,7 +52,7 @@ Result: A workflow calls an approved API and uses the response in the next step.
 | --- | --- | --- | --- | --- |
 | 042 | Record the decision and safety rules for user-configured API calls | P0 | OWNER | Owner answers 1 to 3 |
 | 043 | Let administrators define versioned API operations | P0 | BLOCKED | 042 |
-| 044 | Run an API call in the middle of a process | P0 | BLOCKED | 040, 043 |
+| 044 | Run an API call in the middle of a process | P0 | BLOCKED | 040, 043, 067 |
 
 ### Session 3: API call step: record, test and recover
 
@@ -172,7 +185,9 @@ End with: what works now, the test that proves it, and the next task.
 
 - Status: `READY`, `IN_PROGRESS`, `BLOCKED` (waits for a task or outside event), `OWNER` (waits
   for an answer above) or `CONFLICT`. Status and priority are kept only on this page.
-- IDs on the board are short for `APP-BE-nnn`. Never reuse one. The next free ID is `APP-BE-065`.
+- IDs on the board are short for `APP-BE-nnn`. Never reuse one. The next free ID is `APP-BE-071`.
+- Tasks 065 to 070 come from the UX review of 2026-12-29. They change the frontend repository,
+  `Metal-Bat/angular-base`, and partly this one.
 - Only unfinished work belongs here. Finished work is in `docs/changes/` and Git history.
 - Current behavior: [documentation home](docs/Home.md). Decisions:
   [approved decisions](docs/delivery/approved-decisions.json). Contract artifacts:
